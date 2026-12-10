@@ -29,31 +29,13 @@ class Day02(AocDay):
         g = data.count('g')
         b = data.count('b')
         v = data.count('v')
-        location = 0
-        if r > 0:
-            location += 6*r
-        if v > 0:
-            while self.waypoints[location % len(self.waypoints)] != 'v':        
-                location += 1
-            location += 6*v
-        if b > 0:
-            while self.waypoints[location % len(self.waypoints)] != 'b':        
-                location += 1
-            location += 6*b
-        
-        if g > 0:
-            while self.waypoints[location % len(self.waypoints)] != 'g':        
-                location += 1
-            location += 6*g
-        if y > 0:
-            while self.waypoints[location % len(self.waypoints)] != 'y':        
-                location += 1
-            location += 6*y
-        if o > 0:
-            while self.waypoints[location % len(self.waypoints)] != 'o':        
-                location += 1
-            location += 6*o
 
+        sorted_data = r * 'r' + v*'v' + b*'b' + g*'g' + y*'y' + o*'o'
+        location = 0
+        for n in sorted_data:
+            location += 1
+            while self.waypoints[location % len(self.waypoints)] != n:
+                location +=1
         return location
 
 

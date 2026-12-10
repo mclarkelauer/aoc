@@ -9,21 +9,26 @@ import sys
 from pathlib import Path
 
 from .framework import AocDay
+from .logging import configure_logging
 
 
-def new_day(argv: list[str] | None = None) -> int:
+def new_day(argv: list[str] | None = None, *, root: Path | None = None) -> int:
     """Create one year's day folder from the solution template."""
     parser = argparse.ArgumentParser(description="Create an Advent of Code day")
     parser.add_argument("year", type=int)
     parser.add_argument("day", type=int, choices=range(1, 26))
     args = parser.parse_args(argv)
 
-    root = Path.cwd()
-    day_dir = root / str(args.year) / f"day{args.day:02d}"
+    root = root or Path.cwd()
+    year_dir = root / str(args.year)
+    day_dir = year_dir / f"day{args.day:02d}"
     if day_dir.exists():
         parser.error(f"Day directory already exists: {day_dir}")
 
     day_dir.mkdir(parents=True)
+    year_init = year_dir / "__init__.py"
+    if not year_init.exists():
+        year_init.write_text("", encoding="utf-8")
     template = root / "template"
 
     solution = (template / "solution.py").read_text(encoding="utf-8")
@@ -74,12 +79,17 @@ def load_day(year: int, day: int, *, root: Path | None = None) -> AocDay:
     return day_classes[0]()
 
 
-def run_problem(argv: list[str] | None = None) -> int:
-    """Run either part of any Advent of Code solution."""
+def run_problem(argv: list[str] | None = None, *, root: Path | None = None) -> int:
+    """Run one or both parts of any Advent of Code solution.
+
+    With a part, only that part's answer is written, unlabelled. Without a part,
+    both parts run and each answer is labelled ``Part N: answer``.
+    """
     parser = argparse.ArgumentParser(description="Run an Advent of Code solution")
     parser.add_argument("year", type=int)
     parser.add_argument("day", type=int, choices=range(1, 26))
-    parser.add_argument("part", type=int, choices=(1, 2))
+    parser.add_argument("part", nargs="?", type=int, choices=(1, 2),
+                        help="Part to run; omit to run both parts")
     parser.add_argument("-i", "--input", type=Path, help="Input file")
     parser.add_argument("-o", "--output", type=Path,
                         help="Output file; omit or use '-' for stdout")
@@ -91,9 +101,12 @@ def run_problem(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
-        day = load_day(args.year, args.day)
+        day = load_day(args.year, args.day, root=root)
     except (FileNotFoundError, ImportError, RuntimeError) as exc:
         parser.error(str(exc))
+
+    if args.part is None:
+        return _run_both_parts(day, args)
 
     day_args = [str(args.part), "--log-level", args.log_level]
     if args.input is not None:
@@ -101,6 +114,32 @@ def run_problem(argv: list[str] | None = None) -> int:
     if args.output is not None:
         day_args.extend(["--output", str(args.output)])
     return day.run(day_args)
+
+
+def _run_both_parts(day: AocDay, args: argparse.Namespace) -> int:
+    """Solve both parts from one input read and report labelled answers."""
+    configure_logging(args.log_level)
+    input_path = args.input or day.default_input
+    day.logger.info("Reading input from %s", input_path)
+    data = input_path.read_text(encoding="utf-8")
+
+    lines = []
+    for part, solver in ((1, day.solve_part1), (2, day.solve_part2)):
+        day.logger.info("Solving part %d", part)
+        try:
+            result = solver(data)
+        except NotImplementedError:
+            result = "not implemented"
+        lines.append(f"Part {part}: {result}")
+    text = "\n".join(lines)
+
+    if args.output is None or str(args.output) == "-":
+        print(text)
+    else:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(text + "\n", encoding="utf-8")
+        day.logger.info("Wrote results to %s", args.output)
+    return 0
 
 
 def run_main() -> None:

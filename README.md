@@ -23,13 +23,15 @@ python3 -m venv .venv
 
 ## Start a day
 
-After installing the project, scaffold a day with:
+Scaffold a day with:
 
 ```bash
-.venv/bin/aoc-new 2026 8
+python new_day.py 2026 8
 ```
 
-This creates `2026/day08/solution.py`, `test_solution.py`, `__init__.py`, and an empty `input.txt`. You can also copy `template/solution.py` and `template/test_solution.py` manually.
+This creates `2026/day08/solution.py`, `test_solution.py`, `__init__.py`, and an empty `input.txt`
+(plus `2026/__init__.py` for a new year). `new_day.py` works from any directory without installing
+the project; `.venv/bin/aoc-new 2026 8` does the same from the workspace root once installed. You can also copy `template/solution.py` and `template/test_solution.py` manually.
 
 ## Run a solution
 
@@ -47,19 +49,35 @@ Logging is standardized through `aoclib.logging`. Use `--log-level DEBUG`, `INFO
 
 ## Run any solution
 
-Use the unified runner with year, day, and part:
+Use the unified runner with year, day, and an optional part:
 
 ```bash
-.venv/bin/aoc-run 2026 1 1
-.venv/bin/aoc-run 2026 1 2 --input 2026/day01/input.txt
-.venv/bin/aoc-run 2026 1 1 --output 2026/day01/result.txt --log-level DEBUG
+python run_solution.py 2026 1                    # both parts, labelled "Part 1: ..."
+python run_solution.py 2026 1 2                  # one part, bare answer
+python run_solution.py 2026 1 1 --input example.txt
+python run_solution.py 2026 1 --output 2026/day01/result.txt --log-level DEBUG
 ```
 
-When `--input` is omitted, the runner uses `YYYY/dayNN/input.txt` beside the solution.
+When `--input` is omitted, the runner uses `YYYY/dayNN/input.txt` beside the solution. A part that
+raises `NotImplementedError` is reported as `not implemented` when running both parts.
+`run_solution.py` works from any directory without installing the project; the installed
+`.venv/bin/aoc-run` takes the same arguments from the workspace root.
 
 ## Test
 
 ```bash
 .venv/bin/python -m pytest
 .venv/bin/python -m pytest YYYY/dayNN/test_solution.py
+```
+
+`run_tests.py` discovers every `YYYY/dayNN/` directory automatically, runs each day's tests in
+its own pytest process, and prints a per-day summary:
+
+```bash
+.venv/bin/python run_tests.py                # all days, all years
+.venv/bin/python run_tests.py 2026           # one year
+.venv/bin/python run_tests.py 2026 2         # one day
+.venv/bin/python run_tests.py --framework    # include the aoclib tests in tests/
+.venv/bin/python run_tests.py -v -- -k part1 # show all output; pass extra args to pytest
+make test-days                               # all days plus framework tests
 ```
