@@ -16,7 +16,7 @@ def is_valid(substring: str, full_string: str) -> bool:
 class Day04(AocDay):
     def __init__(self) -> None:
         super().__init__(year=int("2026"), day=int("04"), source_file=__file__)
-        self.possible_chars = ['r', 'o', 'y', 'g', 'b', 'v']
+        self.possible_chars: tuple[str, ...] = ('r', 'o', 'y', 'g', 'b', 'v')
 
     def score_string(self, data: str) -> int:
         for i in range(1, len(data)+1):
@@ -40,10 +40,10 @@ class Day04(AocDay):
             return [prefix + data[len(data) - 1] for prefix in suffix]
         raise Exception("This should never happen")
 
-    def solve_part1(self, data: str) -> object:
+    def solve_part1(self, data: str) -> int:
         # TODO: implement part 1
-        count = 0
-        instructions = 0
+        count: int = 0
+        instructions: int = 0
         for line in data.splitlines():
             count += 1
             print(f"Processing line {count}: {line}")
@@ -57,7 +57,7 @@ class Day04(AocDay):
             instructions += min(all_scores)
         return instructions
 
-    def solve_part2(self, data: str) -> object:
+    def solve_part2(self, data: str) -> int:
         full_string = "".join(data.splitlines())
         return self.shortest_repeating_prefix(full_string)
 
